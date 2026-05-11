@@ -1,0 +1,94 @@
+<?xml version="1.0"?>
+<robot name="drone_umbrella" xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <!-- Propiedades Físicas -->
+  <xacro:property name="base_mass" value="1.5"/>
+  <xacro:property name="umbrella_mass" value="0.3"/>
+  <xacro:property name="umbrella_radius" value="0.4"/>
+
+  <!-- Link Base (Chasis del Quadcopter) -->
+  <link name="base_link">
+    <inertial>
+      <mass value="${base_mass}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <!-- Aquí iría tu matriz de inercia real (Ixx, Iyy, Izz) -->
+      <inertia ixx="0.01" ixy="0.0" ixz="0.0" iyy="0.01" iyz="0.0" izz="0.02"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.3 0.3 0.1"/> <!-- Representación simple del chasis -->
+      </geometry>
+      <material name="blue">
+        <color rgba="0 0 1 1"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="0.3 0.3 0.1"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Link del Paraguas Fijo -->
+  <link name="umbrella_link">
+    <inertial>
+      <mass value="${umbrella_mass}"/>
+      <origin xyz="0 0 0.2" rpy="0 0 0"/>
+      <!-- La inercia del paraguas es crítica para el MPC -->
+      <inertia ixx="0.005" ixy="0.0" ixz="0.0" iyy="0.005" iyz="0.0" izz="0.01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.2" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${umbrella_radius}" length="0.01"/> <!-- Representación como un disco plano por ahora -->
+      </geometry>
+      <material name="red">
+        <color rgba="1 0 0 0.5"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.2" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${umbrella_radius}" length="0.01"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Joint Rígido: Chasis a Paraguas -->
+  <joint name="base_to_umbrella" type="fixed">
+    <parent link="base_link"/>
+    <child link="umbrella_link"/>
+    <origin xyz="0 0 0.05" rpy="0 0 0"/>
+  </joint>
+
+<gazebo>
+    <plugin name="gazebo_ros_force" filename="libgazebo_ros_force.so">
+      <ros>
+        <namespace>/drone</namespace>
+        <remapping>gazebo_ros_force:=cmd_force</remapping>
+      </ros>
+      <link_name>base_link</link_name>
+      <force_frame>link</force_frame> 
+    </plugin>
+  </gazebo>
+
+  <gazebo>
+    <plugin name="gazebo_ros_p3d" filename="libgazebo_ros_p3d.so">
+      <ros>
+        <namespace>/drone</namespace>
+        <remapping>odom:=odom</remapping>
+      </ros>
+      <frame_name>world</frame_name>
+      <body_name>base_link</body_name>
+      <update_rate>50.0</update_rate> </plugin>
+  </gazebo>
+  <gazebo reference="base_link">
+    <material>Gazebo/Blue</material>
+  </gazebo>
+
+  <gazebo reference="umbrella_link">
+    <material>Gazebo/RedTransparent</material>
+  </gazebo>
+</robot>
+
+
